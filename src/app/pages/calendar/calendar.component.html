@@ -1,0 +1,109 @@
+<div class="calendar-page">
+  <div class="page-header">
+    <div>
+      <h2>Calendar</h2>
+      <p>View your transactions by date</p>
+    </div>
+    <button class="btn-today" (click)="goToToday()">Today</button>
+  </div>
+
+  <div class="calendar-container">
+    <div class="calendar-card">
+      <div class="calendar-nav">
+        <button class="nav-btn" (click)="prevMonth()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <h3 class="month-year">{{ currentMonthYear() }}</h3>
+        <button class="nav-btn" (click)="nextMonth()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="calendar-grid">
+        @for (day of weekDays; track day) {
+          <div class="weekday-header">{{ day }}</div>
+        }
+        @for (day of calendarDays(); track day.date.toDateString()) {
+          <div
+            class="calendar-day"
+            [class.other-month]="!day.isCurrentMonth"
+            [class.today]="day.isToday"
+            [class.has-transactions]="day.transactions.length > 0"
+            [class.selected]="selectedDate()?.toDateString() === day.date.toDateString()"
+            (click)="selectDate(day.date)">
+            <span class="day-number">{{ day.dayNumber }}</span>
+            @if (day.transactions.length > 0) {
+              <div class="day-indicators">
+                @if (day.totalIncome > 0) {
+                  <span class="indicator income"></span>
+                }
+                @if (day.totalExpense > 0) {
+                  <span class="indicator expense"></span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (selectedDate()) {
+      <div class="details-panel">
+        <div class="details-header">
+          <h3>{{ formatSelectedDate() }}</h3>
+          <button class="close-btn" (click)="closeDetails()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="daily-totals">
+          <div class="total-card income">
+            <span class="total-label">Income</span>
+            <span class="total-value">Rs. {{ selectedDateTotals().income.toLocaleString('en-IN') }}</span>
+          </div>
+          <div class="total-card expense">
+            <span class="total-label">Expense</span>
+            <span class="total-value">Rs. {{ selectedDateTotals().expense.toLocaleString('en-IN') }}</span>
+          </div>
+          <div class="total-card count">
+            <span class="total-label">Transactions</span>
+            <span class="total-value">{{ selectedDateTotals().count }}</span>
+          </div>
+        </div>
+
+        <div class="transactions-list">
+          @if (selectedDateTransactions().length === 0) {
+            <div class="empty-state">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <p>No transactions on this day</p>
+            </div>
+          } @else {
+            @for (tx of selectedDateTransactions(); track tx.transactionId) {
+              <div class="transaction-item">
+                <div class="tx-info">
+                  <span class="tx-desc">{{ tx.description || 'No description' }}</span>
+                  <span class="tx-time">{{ tx.transactionDate | date:'hh:mm a' }}</span>
+                </div>
+                <span class="tx-amount" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+                  {{ tx.transactionType === 'Income' ? '+' : '-' }} Rs. {{ tx.amount.toLocaleString('en-IN') }}
+                </span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

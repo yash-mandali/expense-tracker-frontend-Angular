@@ -1,0 +1,176 @@
+<div class="modal-overlay" (click)="onClose()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    @if (toast()) {
+      <div class="toast" [class.success]="toast()?.type === 'success'" [class.error]="toast()?.type === 'error'">
+        @if (toast()?.type === 'success') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+        }
+        <span>{{ toast()?.message }}</span>
+      </div>
+    }
+
+    <div class="modal-header">
+      <div class="modal-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+      </div>
+      <div>
+        <h4>Export PDF Report</h4>
+        <p>Generate a beautiful PDF with your transactions</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="generatePdf()">
+      <div class="form-row">
+        <div class="form-group">
+          <label>From Date</label>
+          <input type="date" [(ngModel)]="form.fromDate" name="fromDate" required>
+        </div>
+        <div class="form-group">
+          <label>To Date</label>
+          <input type="date" [(ngModel)]="form.toDate" name="toDate" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Month</label>
+          <select [(ngModel)]="form.month" name="month" required>
+            @for (m of months; track m.value) {
+              <option [value]="m.value">{{ m.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year</label>
+          <select [(ngModel)]="form.year" name="year" required>
+            @for (y of years; track y) {
+              <option [value]="y">{{ y }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="onClose()">Cancel</button>
+        <button type="submit" class="btn-export" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner"></span>
+            Generating...
+          } @else {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Export PDF
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Hidden PDF Template -->
+<div #pdfTemplate class="pdf-template">
+  <div class="pdf-header">
+    <div class="header-left">
+      <h1>ExpenseTracker</h1>
+      <p>Financial Report</p>
+    </div>
+    <div class="header-right">
+      <span class="month-badge">{{ monthName }} {{ form.year }}</span>
+      <span class="date">Generated: {{ today }}</span>
+    </div>
+  </div>
+
+  <div class="summary-section">
+    <h2>Summary</h2>
+    <div class="summary-cards">
+      <div class="summary-card income">
+        <span class="label">Total Income</span>
+        <span class="value">Rs. {{ totalIncome.toLocaleString('en-IN') }}</span>
+      </div>
+      <div class="summary-card expense">
+        <span class="label">Total Expense</span>
+        <span class="value">Rs. {{ totalExpense.toLocaleString('en-IN') }}</span>
+      </div>
+      <div class="summary-card balance">
+        <span class="label">Net Balance</span>
+        <span class="value">Rs. {{ balance.toLocaleString('en-IN') }}</span>
+      </div>
+    </div>
+  </div>
+
+  @if (categoryWiseSpending.length > 0) {
+    <div class="category-section">
+      <h2>Category-wise Spending</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="right">Total Spent</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of categoryWiseSpending; track item.category) {
+            <tr>
+              <td>{{ item.category }}</td>
+              <td class="right">Rs. {{ item.total.toLocaleString('en-IN') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div class="transactions-section">
+    <h2>Transactions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Date</th>
+          <th class="right">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tx of transactions(); track tx.transactionId) {
+          <tr>
+            <td>
+              <span class="type-badge" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+                {{ tx.transactionType }}
+              </span>
+            </td>
+            <td>{{ tx.categoryName }}</td>
+            <td>{{ tx.description || '-' }}</td>
+            <td>{{ tx.transactionDate | date:'MMM d, y' }}</td>
+            <td class="right" [class.income-text]="tx.transactionType === 'Income'" [class.expense-text]="tx.transactionType === 'Expense'">
+              {{ tx.transactionType === 'Income' ? '+' : '-' }}Rs. {{ tx.amount.toLocaleString('en-IN') }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pdf-footer">
+    <p>ExpenseTracker | {{ monthName }} {{ form.year }}</p>
+  </div>
+</div>

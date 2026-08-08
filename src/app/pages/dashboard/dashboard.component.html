@@ -1,0 +1,198 @@
+<div class="dashboard">
+  @if (loading()) {
+    <div class="loading-overlay">
+      <div class="spinner"></div>
+      <span>Loading dashboard...</span>
+    </div>
+  }
+
+  <div class="page-header">
+    <div>
+      <h2>Welcome back, {{ getUserName() }}!</h2>
+      <p>Here's your financial overview.</p>
+    </div>
+    <button class="btn-export" (click)="showExportPdf.set(true)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Export PDF
+    </button>
+  </div>
+
+  <div class="summary-cards">
+    <div class="card card-balance">
+      <div class="card-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
+          <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
+          <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
+        </svg>
+      </div>
+      <div class="card-content">
+        <span class="card-label">Balance</span>
+        <span class="card-value">{{ summary()?.balance | currency:'INR' }}</span>
+      </div>
+    </div>
+    <div class="card card-income">
+      <div class="card-icon income">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+      <div class="card-content">
+        <span class="card-label">Income</span>
+        <span class="card-value income">{{ summary()?.total_Income | currency:'INR' }}</span>
+      </div>
+    </div>
+    <div class="card card-expense">
+      <div class="card-icon expense">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+          <polyline points="17 18 23 18 23 12"/>
+        </svg>
+      </div>
+      <div class="card-content">
+        <span class="card-label">Expenses</span>
+        <span class="card-value expense">{{ summary()?.total_Expense | currency:'INR' }}</span>
+      </div>
+    </div>
+    <div class="card card-count">
+      <div class="card-icon count">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="6" x2="21" y2="6"/>
+          <line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/>
+          <line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+      </div>
+      <div class="card-content">
+        <span class="card-label">Transactions</span>
+        <span class="card-value count">{{ summary()?.total_Transactions }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-section">
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3>Income by Category</h3>
+        <span class="chart-total">Total: Rs. {{ totalIncome.toLocaleString('en-IN') }}</span>
+      </div>
+      <div class="chart-container">
+        <canvas #incomeChart></canvas>
+      </div>
+      <div class="chart-legend">
+        @for (item of incomeData(); track item.category; let i = $index) {
+          <div class="legend-item">
+            <span class="legend-dot" [style.background]="getIncomeColor(i)"></span>
+            <span class="legend-label">{{ item.category }}</span>
+            <span class="legend-value">Rs. {{ item.total.toLocaleString('en-IN') }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3>Expense by Category</h3>
+        <span class="chart-total">Total: Rs. {{ totalExpense.toLocaleString('en-IN') }}</span>
+      </div>
+      <div class="chart-container">
+        <canvas #expenseChart></canvas>
+      </div>
+      <div class="chart-legend">
+        @for (item of expenseData(); track item.category; let i = $index) {
+          <div class="legend-item">
+            <span class="legend-dot" [style.background]="getExpenseColor(i)"></span>
+            <span class="legend-label">{{ item.category }}</span>
+            <span class="legend-value">Rs. {{ item.total.toLocaleString('en-IN') }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="content-section">
+    <div class="section-left">
+      <div class="section-header">
+        <h3>Recent Transactions</h3>
+        <a routerLink="/transactions" class="view-all">View All</a>
+      </div>
+      <div class="transactions-list">
+        @for (tx of recentTransactions(); track tx.transactionId) {
+          <div class="transaction-item">
+            <div class="tx-left">
+              <div class="tx-icon" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+                @if (tx.transactionType === 'Income') {
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                    <polyline points="17 6 23 6 23 12" />
+                  </svg>
+                } @else {
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+                    <polyline points="17 18 23 18 23 12" />
+                  </svg>
+                }
+              </div>
+              <div class="tx-details">
+                <span class="tx-desc">{{ tx.description || 'No description' }}</span>
+                <span class="tx-date">{{ tx.transactionDate | date:'MMM d, y' }}</span>
+              </div>
+            </div>
+            <span class="tx-amount" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+              {{ tx.transactionType === 'Income' ? '+' : '-' }}{{ tx.amount | currency:'INR' }}
+            </span>
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            <p>No transactions yet</p>
+            <a routerLink="/transactions">Add your first transaction</a>
+          </div>
+        }
+      </div>
+    </div>
+<!-- 
+    <div class="section-right">
+      <a routerLink="/transactions" class="action-card primary">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </div>
+        <div class="action-text">
+          <span class="action-title">Add Transaction</span>
+          <span class="action-desc">Record a new entry</span>
+        </div>
+      </a>
+      <a routerLink="/categories" class="action-card secondary">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <div class="action-text">
+          <span class="action-title">Manage Categories</span>
+          <span class="action-desc">Organize your funds</span>
+        </div>
+      </a>
+    </div> -->
+  </div>
+
+  @if (showExportPdf()) {
+    <app-export-pdf (close)="showExportPdf.set(false)" />
+  }
+</div>

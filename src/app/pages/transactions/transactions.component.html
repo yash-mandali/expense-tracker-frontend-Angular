@@ -1,0 +1,142 @@
+<div class="transactions-page">
+  <div class="page-header">
+    <div>
+      <h2>Transactions</h2>
+      <p>Track all your income and expenses</p>
+    </div>
+    <div class="header-actions">
+     
+      <button class="btn-primary" (click)="toggleForm()">
+        @if (showForm()) {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+          Cancel
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add Transaction
+        }
+      </button>
+      <button class="btn-export" (click)="showExportPdf.set(true)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+
+  @if (showForm()) {
+    <div class="form-card">
+      <h3>{{ editId() ? 'Edit Transaction' : 'New Transaction' }}</h3>
+      <form (ngSubmit)="saveTransaction()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Type</label>
+            <select [(ngModel)]="form.transactionType" name="type" required (ngModelChange)="onTypeChange()">
+              <option value="">Select type</option>
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select [(ngModel)]="form.categoryId" name="category" required>
+              <option value="">Select category</option>
+              @for (cat of filteredCategories(); track cat.categoryId) {
+                <option [value]="cat.categoryId">{{ cat.categoryName }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount</label>
+            <input type="number" [(ngModel)]="form.amount" name="amount" required step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" [(ngModel)]="form.transactionDate" name="date" required>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Description (optional)</label>
+          <input type="text" [(ngModel)]="form.description" name="desc" placeholder="Add a note">
+        </div>
+        <button type="submit" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          {{ editId() ? 'Update' : 'Add' }} Transaction
+        </button>
+      </form>
+    </div>
+  }
+
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-filters">
+        <select [(ngModel)]="filterType" (ngModelChange)="applyFilter()">
+          <option value="all">All Types</option>
+          <option value="Income">Income</option>
+          <option value="Expense">Expense</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-content">
+      <div class="table-columns">
+        <span>Type</span>
+        <span>Description</span>
+        <span>Category</span>
+        <span>Date</span>
+        <span>Amount</span>
+        <span></span>
+      </div>
+      @for (tx of filteredTransactions(); track tx.transactionId) {
+        <div class="table-row">
+          <span class="type-badge" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+            {{ tx.transactionType }}
+          </span>
+          <span class="desc">{{ tx.description || '-' }}</span>
+          <span class="cat">{{ getCategoryName(tx.categoryId) }}</span>
+          <span class="date">{{ tx.transactionDate | date:'MMM d, y' }}</span>
+          <span class="amount" [class.income]="tx.transactionType === 'Income'" [class.expense]="tx.transactionType === 'Expense'">
+            {{ tx.transactionType === 'Income' ? '+' : '-' }}{{ tx.amount | currency:'INR' }}
+          </span>
+          <span class="actions">
+            <button class="btn-icon" (click)="editTransaction(tx)" title="Edit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </button>
+            <button class="btn-icon danger" (click)="deleteTransaction(tx.transactionId)" title="Delete">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </span>
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <p>No transactions found</p>
+          <span>Add a transaction to get started</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (showExportPdf()) {
+    <app-export-pdf (close)="showExportPdf.set(false)" />
+  }
+</div>
